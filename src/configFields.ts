@@ -38,7 +38,7 @@ export const ConfigFields: SomeCompanionConfigField[] = [
 		width: 12,
 		label: 'Information',
 		value:
-			"Use the 'Ping a Host on an Interval' feedbacks to monitor hosts on buttons, or the 'Ping a Custom Host' actions to ping a host once. A single connection of this module can ping as many hosts as you need this way, so there is no need to add a connection per host.",
+			"Use the 'Ping a Host on an Interval' feedbacks to monitor hosts on buttons, or the 'Ping a Host' actions to ping a host once. A single connection of this module can ping as many hosts as you need this way, so there is no need to add a connection per host.",
 	},
 	{
 		type: 'textinput',

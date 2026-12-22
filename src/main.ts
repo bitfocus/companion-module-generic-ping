@@ -4,7 +4,7 @@ import { type GenericPingConfig, ConfigFields, sanitiseConfig } from './configFi
 import { UpgradeScripts } from './upgrades.ts'
 import { initFeedbacks, type FeedbacksSchema } from './feedbacks.ts'
 import { checkVariables, initVariables, type VariablesSchema } from './variables.ts'
-import { PingMonitor, PingMonitorManager, type PingStats } from './pingMonitors.ts'
+import { PingMonitor, PingMonitorManager, sanitiseHost, type PingStats } from './ping.ts'
 
 export type { GenericPingInstance }
 export { UpgradeScripts }
@@ -33,19 +33,6 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 		super(internal)
 	}
 
-	initActions(): void {
-		initActions(this)
-	}
-	initFeedbacks(): void {
-		initFeedbacks(this)
-	}
-	initVariables(): void {
-		initVariables(this)
-	}
-	checkVariables(): void {
-		checkVariables(this)
-	}
-
 	/** Start pinging the host in the config, if it is not already running */
 	startPing(): void {
 		if (this.#configMonitor) return
@@ -55,9 +42,14 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 			return
 		}
 
-		const host = this.config.host.trim()
-		if (!host) {
+		if (!this.config.host.trim()) {
 			this.updateStatus(InstanceStatus.BadConfig, 'No host configured')
+			return
+		}
+
+		const host = sanitiseHost(this.config.host)
+		if (!host) {
+			this.updateStatus(InstanceStatus.BadConfig, 'Host is not a valid hostname or IP address')
 			return
 		}
 
@@ -84,7 +76,7 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 					this.checkFeedbacks('aliveState')
 				}
 
-				this.checkVariables()
+				checkVariables(this)
 			},
 		)
 	}
@@ -113,11 +105,11 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 		this.stopPing()
 		this.configStats = undefined
 
-		this.initActions()
-		this.initFeedbacks()
-		this.initVariables()
+		initActions(this)
+		initFeedbacks(this)
+		initVariables(this)
 
-		this.checkVariables()
+		checkVariables(this)
 		this.checkAllFeedbacks()
 
 		this.startPing()

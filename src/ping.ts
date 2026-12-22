@@ -1,15 +1,7 @@
 import { createModuleLogger } from '@companion-module/base'
 import ping from 'ping'
 
-const logger = createModuleLogger('monitor')
-
-export interface PingMonitorOptions {
-	host: string
-	/** Ping timeout, in seconds */
-	timeout: number
-	/** Delay between the end of one ping and the start of the next, in milliseconds */
-	interval: number
-}
+const logger = createModuleLogger('ping')
 
 export interface PingStats {
 	alive: boolean
@@ -23,6 +15,30 @@ export interface PingStats {
 	lastPing: string
 }
 
+export interface PingResult {
+	stats: PingStats
+	/** The raw output of the system ping command */
+	output: string
+}
+
+/**
+ * Only allow characters which can appear in a hostname or IP address.
+ * The host is passed to the system ping as an argument, so this stops it being interpreted as an option
+ * (`-` everywhere, and `/` on Windows)
+ * `%` is for IPv6 zone ids, `:` is for IPv6
+ */
+const VALID_HOST = /^[\p{L}\p{N}._:%][\p{L}\p{N}._:%-]*$/u
+
+/**
+ * Tidy up and validate a host from the user
+ * @returns The host to ping, or undefined if it is empty or not a valid host
+ */
+export function sanitiseHost(rawHost: string): string | undefined {
+	const host = rawHost.trim()
+	if (!host || !VALID_HOST.test(host)) return undefined
+	return host
+}
+
 /** The ping library reports numbers as strings, with 'unknown' when there was no reply */
 function parsePingNumber(value: unknown): number | null {
 	const num = Number(value)
@@ -30,11 +46,45 @@ function parsePingNumber(value: unknown): number | null {
 }
 
 /**
+ * Ping a host once
+ * @param host A host which has been through sanitiseHost
+ * @param timeout Timeout in seconds
+ * @throws If the ping could not be run
+ */
+export async function pingOnce(host: string, timeout: number): Promise<PingResult> {
+	// Double check, in case the caller forgot
+	if (sanitiseHost(host) !== host) throw new Error(`Invalid host: "${host}"`)
+
+	const res = await ping.promise.probe(host, { timeout })
+
+	return {
+		stats: {
+			alive: res.alive,
+			min: parsePingNumber(res.min),
+			max: parsePingNumber(res.max),
+			avg: parsePingNumber(res.avg),
+			packetLoss: parsePingNumber(res.packetLoss),
+			lastPing: new Date().toISOString(),
+		},
+		output: res.output,
+	}
+}
+
+export interface PingMonitorOptions {
+	/** A host which has been through sanitiseHost */
+	host: string
+	/** Ping timeout, in seconds */
+	timeout: number
+	/** Delay between the end of one ping and the start of the next, in milliseconds */
+	interval: number
+}
+
+export type PingResultCallback = (stats: PingStats, aliveChanged: boolean, output: string | undefined) => void
+
+/**
  * Repeatedly pings a single host, until stopped.
  * There is only ever one ping in flight, and nothing runs after stop() is called.
  */
-export type PingResultCallback = (stats: PingStats, aliveChanged: boolean, output: string | undefined) => void
-
 export class PingMonitor {
 	readonly #options: PingMonitorOptions
 	readonly #onResult: PingResultCallback
@@ -65,16 +115,9 @@ export class PingMonitor {
 		let stats: PingStats
 		let output: string | undefined
 		try {
-			const res = await ping.promise.probe(this.#options.host, { timeout: this.#options.timeout })
-			output = res.output
-			stats = {
-				alive: res.alive,
-				min: parsePingNumber(res.min),
-				max: parsePingNumber(res.max),
-				avg: parsePingNumber(res.avg),
-				packetLoss: parsePingNumber(res.packetLoss),
-				lastPing: new Date().toISOString(),
-			}
+			const result = await pingOnce(this.#options.host, this.#options.timeout)
+			stats = result.stats
+			output = result.output
 		} catch (e) {
 			logger.warn(`Error pinging ${this.#options.host}: ${e}`)
 			stats = {

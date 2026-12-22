@@ -1,6 +1,10 @@
-import type { CompanionActionDefinitions, SomeCompanionActionInputField } from '@companion-module/base'
+import {
+	InstanceStatus,
+	type CompanionActionDefinitions,
+	type SomeCompanionActionInputField,
+} from '@companion-module/base'
 import type { GenericPingInstance } from './main.ts'
-import { sendCustomPing } from './api.ts'
+import { pingOnce, sanitiseHost } from './ping.ts'
 
 export type ActionsSchema = {
 	startPing: {
@@ -48,12 +52,25 @@ const pingOptions: SomeCompanionActionInputField<'host' | 'timeout'>[] = [
 	},
 ]
 
+/**
+ * Ping a host once, for an action
+ * @throws If the host is invalid, or the ping could not be run
+ */
+async function pingForAction(rawHost: string, timeout: number): Promise<boolean> {
+	const host = sanitiseHost(rawHost)
+	if (!host) throw new Error(`Invalid host: "${rawHost}"`)
+
+	const result = await pingOnce(host, timeout)
+	return result.stats.alive
+}
+
 export function initActions(self: GenericPingInstance): void {
 	const actions: CompanionActionDefinitions<ActionsSchema> = {
 		// These only make sense when the connection ping is enabled
 		startPing: self.config.enablePing
 			? {
 					name: 'Start Ping Interval',
+					description: 'Start pinging the host in the connection config. Does nothing if it is already running',
 					options: [],
 					callback: () => {
 						self.startPing()
@@ -63,15 +80,17 @@ export function initActions(self: GenericPingInstance): void {
 		stopPing: self.config.enablePing
 			? {
 					name: 'Stop Ping Interval',
+					description: 'Stop pinging the host in the connection config',
 					options: [],
 					callback: () => {
 						self.stopPing()
+						self.updateStatus(InstanceStatus.Disconnected, 'Ping stopped')
 					},
 				}
 			: undefined,
 
 		sendCustomPing: {
-			name: 'Ping a Custom Host (Legacy)',
+			name: 'Ping a Host (Legacy)',
 			description:
 				"Ping a host once and return the Alive or Fail text as the action's result. Store the result in a variable to use it. Returns 'Error' if the ping could not be run",
 			options: [
@@ -97,9 +116,9 @@ export function initActions(self: GenericPingInstance): void {
 			callback: async (action) => {
 				let alive: boolean
 				try {
-					alive = await sendCustomPing(action.options.host, action.options.timeout)
+					alive = await pingForAction(action.options.host, action.options.timeout)
 				} catch (e) {
-					self.log('warn', `Error with Custom Ping: ${e}`)
+					self.log('warn', `Error with Ping: ${e}`)
 					return 'Error'
 				}
 
@@ -108,16 +127,16 @@ export function initActions(self: GenericPingInstance): void {
 		},
 
 		sendCustomPingSimple: {
-			name: 'Ping a Custom Host (Simple)',
+			name: 'Ping a Host (Simple)',
 			description:
 				'Ping a host once and return true if it responded, or false if it did not or the ping could not be run. Store the result in a variable to use it in expressions',
 			options: [...pingOptions],
 			hasResult: true,
 			callback: async (action) => {
 				try {
-					return await sendCustomPing(action.options.host, action.options.timeout)
+					return await pingForAction(action.options.host, action.options.timeout)
 				} catch (e) {
-					self.log('warn', `Error with Custom Ping: ${e}`)
+					self.log('warn', `Error with Ping: ${e}`)
 					return false
 				}
 			},
