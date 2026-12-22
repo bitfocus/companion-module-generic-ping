@@ -4,9 +4,7 @@ import type { GenericPingInstance } from './main.ts'
 export type FeedbacksSchema = {
 	aliveState: {
 		type: 'boolean'
-		options: {
-			state: boolean
-		}
+		options: Record<string, never>
 	}
 }
 
@@ -21,32 +19,13 @@ export function initFeedbacks(self: GenericPingInstance): void {
 		aliveState: {
 			type: 'boolean',
 			name: 'Show Host Alive State On Button',
-			description: 'Indicate if Host is Alive or Not Alive',
+			description: 'Indicate if Host is Alive. Use invert to indicate Not Alive',
 			defaultStyle: {
 				color: foregroundColorWhite,
 				bgcolor: backgroundColorRed,
 			},
-			options: [
-				{
-					type: 'dropdown',
-					label: 'Indicate in X Status',
-					id: 'state',
-					default: 0,
-					choices: [
-						{ id: false as any, label: 'Not Alive' },
-						{ id: true as any, label: 'Alive' },
-					],
-				},
-			],
-			callback: function (feedback) {
-				const opt = feedback.options
-
-				if (self.alive == opt.state) {
-					return true
-				}
-
-				return false
-			},
+			options: [],
+			callback: () => self.alive,
 		},
 	}
 

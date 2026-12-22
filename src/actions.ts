@@ -1,4 +1,4 @@
-import type { CompanionActionDefinitions } from '@companion-module/base'
+import type { CompanionActionDefinitions, SomeCompanionActionInputField } from '@companion-module/base'
 import type { GenericPingInstance } from './main.ts'
 import { sendCustomPing } from './api.ts'
 
@@ -13,12 +13,40 @@ export type ActionsSchema = {
 		options: {
 			host: string
 			timeout: number
-			customVariable: string // TODO
 			aliveText: string
 			failText: string
 		}
+		result: string
+	}
+	sendCustomPingSimple: {
+		options: {
+			host: string
+			timeout: number
+		}
+		result: boolean
 	}
 }
+
+const pingOptions: SomeCompanionActionInputField<'host' | 'timeout'>[] = [
+	{
+		type: 'textinput',
+		label: 'Host',
+		description: 'Host to Ping. Accepts variables',
+		id: 'host',
+		default: '',
+		useVariables: true,
+	},
+	{
+		type: 'number',
+		label: 'Timeout (in seconds)',
+		description: 'Timeout in seconds',
+		id: 'timeout',
+		default: 10,
+		min: 1,
+		max: 20,
+		range: false,
+	},
+]
 
 export function initActions(self: GenericPingInstance): void {
 	const actions: CompanionActionDefinitions<ActionsSchema> = {
@@ -39,35 +67,15 @@ export function initActions(self: GenericPingInstance): void {
 		},
 
 		sendCustomPing: {
-			name: 'Ping a Custom Host',
+			name: 'Ping a Custom Host (Legacy)',
+			description:
+				"Ping a host once and return the Alive or Fail text as the action's result. Store the result in a variable to use it. Returns 'Error' if the ping could not be run",
 			options: [
-				{
-					type: 'textinput',
-					label: 'Host',
-					description: 'Host to Ping. Accepts variables',
-					id: 'host',
-					default: '',
-					useVariables: true,
-				},
-				{
-					type: 'number',
-					label: 'Timeout (in seconds)',
-					description: 'Timeout in seconds',
-					id: 'timeout',
-					default: 10,
-					min: 1,
-					max: 20,
-					range: false,
-				},
-				{
-					type: 'custom-variable',
-					label: 'Custom Variable to send ping result into',
-					id: 'customVariable',
-				},
+				...pingOptions,
 				{
 					type: 'textinput',
 					label: 'Alive Text',
-					description: 'Text to send to Custom Variable if host is alive',
+					description: 'Result value if host is alive',
 					id: 'aliveText',
 					default: 'Alive',
 					useVariables: true,
@@ -75,21 +83,39 @@ export function initActions(self: GenericPingInstance): void {
 				{
 					type: 'textinput',
 					label: 'Fail Text',
-					description: 'Text to send to Custom Variable if host is not alive',
+					description: 'Result value if host is not alive',
 					id: 'failText',
 					default: 'Not Alive',
 					useVariables: true,
 				},
 			],
-			callback: async (action, ctx) => {
-				await sendCustomPing(
-					ctx,
-					String(action.options.host),
-					Number(action.options.timeout),
-					String(action.options.customVariable),
-					String(action.options.aliveText),
-					String(action.options.failText),
-				)
+			hasResult: true,
+			callback: async (action) => {
+				let alive: boolean
+				try {
+					alive = await sendCustomPing(action.options.host, action.options.timeout)
+				} catch (e) {
+					self.log('warn', `Error with Custom Ping: ${e}`)
+					return 'Error'
+				}
+
+				return alive ? action.options.aliveText : action.options.failText
+			},
+		},
+
+		sendCustomPingSimple: {
+			name: 'Ping a Custom Host (Simple)',
+			description:
+				'Ping a host once and return true if it responded, or false if it did not or the ping could not be run. Store the result in a variable to use it in expressions',
+			options: [...pingOptions],
+			hasResult: true,
+			callback: async (action) => {
+				try {
+					return await sendCustomPing(action.options.host, action.options.timeout)
+				} catch (e) {
+					self.log('warn', `Error with Custom Ping: ${e}`)
+					return false
+				}
 			},
 		},
 	}

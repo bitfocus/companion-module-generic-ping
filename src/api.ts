@@ -1,4 +1,3 @@
-import type { CompanionActionContext } from '@companion-module/base'
 import type { GenericPingInstance } from './main.ts'
 import { createModuleLogger, InstanceStatus } from '@companion-module/base'
 import ping from 'ping'
@@ -72,33 +71,14 @@ function sendPing(self: GenericPingInstance, host: string, timeout: number, retr
 		})
 }
 
-export async function sendCustomPing(
-	context: CompanionActionContext,
-	host: string,
-	timeout: number,
-	customVariable: string,
-	aliveText: string,
-	failText: string,
-): Promise<void> {
-	try {
-		logger.debug('Sending Custom Ping to ' + host)
+export async function sendCustomPing(host: string, timeout: number): Promise<boolean> {
+	logger.debug('Sending Custom Ping to ' + host)
 
-		const res = await ping.promise.probe(host, {
-			timeout: timeout,
-		})
+	const res = await ping.promise.probe(host, {
+		timeout: timeout,
+	})
 
-		if (res.alive == true) {
-			context.setCustomVariableValue(customVariable, aliveText)
-		} else if (res.alive == false) {
-			logger.error('Custom Ping Host is not alive: ' + host)
-			context.setCustomVariableValue(customVariable, failText)
-		} else {
-			logger.error('Other Error with Custom Ping')
-			context.setCustomVariableValue(customVariable, 'Error')
-		}
+	logger.debug('Custom Ping Output: ' + res.output)
 
-		logger.debug('Custom Ping Output: ' + res.output)
-	} catch (error) {
-		logger.error('Error pinging: ' + error)
-	}
+	return res.alive
 }
