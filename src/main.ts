@@ -5,6 +5,7 @@ import { UpgradeScripts } from './upgrades.ts'
 import { initFeedbacks, type FeedbacksSchema } from './feedbacks.ts'
 import { checkVariables, initVariables, type VariablesSchema } from './variables.ts'
 import { startPing, stopPing } from './api.ts'
+import { PingMonitorManager } from './pingMonitors.ts'
 
 export type { GenericPingInstance }
 export { UpgradeScripts }
@@ -31,6 +32,8 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 
 	PING_INTERVAL: NodeJS.Timeout | null = null
 	STOP_PING = false
+
+	readonly pingMonitors = new PingMonitorManager((feedbackIds) => this.checkFeedbacksById(...feedbackIds))
 
 	constructor(internal: unknown) {
 		super(internal)
@@ -91,5 +94,6 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 	async destroy(): Promise<void> {
 		//close out any connections
 		this.stopPing()
+		this.pingMonitors.stopAll()
 	}
 }
