@@ -51,4 +51,23 @@ export const UpgradeScripts: CompanionStaticUpgradeScript<GenericPingConfig>[] =
 	},
 	// The sendCustomPing action used to write into a custom variable chosen by a 'customVariable' option
 	CreateUseActionResultStoreUpgradeScript({ sendCustomPing: 'customVariable' }),
+	function EnableConnectionPing(
+		_context: CompanionUpgradeContext<GenericPingConfig>,
+		props: CompanionStaticUpgradeProps<GenericPingConfig, undefined>,
+	): CompanionStaticUpgradeResult<GenericPingConfig, undefined> {
+		// The connection ping is now opt-in. Existing connections with a host were always pinging, so keep them doing so
+		const config = props.config
+		if (!config || config.enablePing !== undefined) {
+			return { updatedConfig: null, updatedActions: [], updatedFeedbacks: [] }
+		}
+
+		return {
+			updatedConfig: {
+				...config,
+				enablePing: typeof config.host === 'string' && config.host.trim() !== '',
+			},
+			updatedActions: [],
+			updatedFeedbacks: [],
+		}
+	},
 ]

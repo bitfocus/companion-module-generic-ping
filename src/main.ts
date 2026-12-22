@@ -50,6 +50,11 @@ export default class GenericPingInstance extends InstanceBase<GenericPingSchema>
 	startPing(): void {
 		if (this.#configMonitor) return
 
+		if (!this.config.enablePing) {
+			this.updateStatus(InstanceStatus.Ok)
+			return
+		}
+
 		const host = this.config.host.trim()
 		if (!host) {
 			this.updateStatus(InstanceStatus.BadConfig, 'No host configured')

@@ -85,22 +85,25 @@ function subscribePingHost(
 export function initFeedbacks(self: GenericPingInstance): void {
 	const foregroundColorWhite = 0xffffff // White
 	// const foregroundColorBlack = 0x000000 // Black
-	const backgroundColorRed = 0xff0000 // Red
-	// const backgroundColorGreen = 0x00ff00 // Green
+	// const backgroundColorRed = 0xff0000 // Red
+	const backgroundColorGreen = 0x00ff00 // Green
 	// const backgroundColorOrange = 0xff6600 // Orange
 
 	const feedbacks: CompanionFeedbackDefinitions<FeedbacksSchema> = {
-		aliveState: {
-			type: 'boolean',
-			name: 'Show Host Alive State On Button',
-			description: 'Indicate if Host is Alive. Use invert to indicate Not Alive',
-			defaultStyle: {
-				color: foregroundColorWhite,
-				bgcolor: backgroundColorRed,
-			},
-			options: [],
-			callback: () => self.configStats?.alive ?? false,
-		},
+		// This only makes sense when the connection ping is enabled
+		aliveState: self.config.enablePing
+			? {
+					type: 'boolean',
+					name: 'Show Host Alive State On Button',
+					description: 'Indicate if Host is Alive. Use invert to indicate Not Alive',
+					defaultStyle: {
+						color: foregroundColorWhite,
+						bgcolor: backgroundColorGreen,
+					},
+					options: [],
+					callback: () => self.configStats?.alive ?? false,
+				}
+			: undefined,
 
 		pingHost: {
 			type: 'boolean',
@@ -109,7 +112,7 @@ export function initFeedbacks(self: GenericPingInstance): void {
 				'Repeatedly ping a host, independently of the host in the connection config, and indicate if it is alive. Shows as not alive until the first ping completes',
 			defaultStyle: {
 				color: foregroundColorWhite,
-				bgcolor: backgroundColorRed,
+				bgcolor: backgroundColorGreen,
 			},
 			options: pingHostOptions,
 			callback: (feedback) => subscribePingHost(self, feedback, false)?.alive ?? false,

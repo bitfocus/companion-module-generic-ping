@@ -50,20 +50,25 @@ const pingOptions: SomeCompanionActionInputField<'host' | 'timeout'>[] = [
 
 export function initActions(self: GenericPingInstance): void {
 	const actions: CompanionActionDefinitions<ActionsSchema> = {
-		startPing: {
-			name: 'Start Ping Interval',
-			options: [],
-			callback: () => {
-				self.startPing()
-			},
-		},
-		stopPing: {
-			name: 'Stop Ping Interval',
-			options: [],
-			callback: () => {
-				self.stopPing()
-			},
-		},
+		// These only make sense when the connection ping is enabled
+		startPing: self.config.enablePing
+			? {
+					name: 'Start Ping Interval',
+					options: [],
+					callback: () => {
+						self.startPing()
+					},
+				}
+			: undefined,
+		stopPing: self.config.enablePing
+			? {
+					name: 'Stop Ping Interval',
+					options: [],
+					callback: () => {
+						self.stopPing()
+					},
+				}
+			: undefined,
 
 		sendCustomPing: {
 			name: 'Ping a Custom Host (Legacy)',
