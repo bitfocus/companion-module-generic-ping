@@ -1,23 +1,32 @@
-import { InstanceBase, InstanceStatus, runEntrypoint, type SomeCompanionConfigField } from '@companion-module/base'
-import { initActions } from './actions.js'
-import { type GenericPingConfig, ConfigFields, sanitiseConfig } from './configFields.js'
-import { UpgradeScripts } from './upgrades.js'
-import { initFeedbacks } from './feedbacks.js'
-import { checkVariables, initVariables } from './variables.js'
-import { startPing, stopPing } from './api.js'
+import { InstanceBase, InstanceStatus, type SomeCompanionConfigField } from '@companion-module/base'
+import { initActions, type ActionsSchema } from './actions.ts'
+import { type GenericPingConfig, ConfigFields, sanitiseConfig } from './configFields.ts'
+import { UpgradeScripts } from './upgrades.ts'
+import { initFeedbacks, type FeedbacksSchema } from './feedbacks.ts'
+import { checkVariables, initVariables, type VariablesSchema } from './variables.ts'
+import { startPing, stopPing } from './api.ts'
 
 export type { GenericPingInstance }
+export { UpgradeScripts }
 
-class GenericPingInstance extends InstanceBase<GenericPingConfig> {
+export type GenericPingSchema = {
+	config: GenericPingConfig
+	secrets: undefined
+	actions: ActionsSchema
+	feedbacks: FeedbacksSchema
+	variables: VariablesSchema
+}
+
+export default class GenericPingInstance extends InstanceBase<GenericPingSchema> {
 	config: GenericPingConfig = sanitiseConfig({})
 
 	INTERVAL: NodeJS.Timeout | null = null
 
-	alive = ''
+	alive = false
 	min = ''
 	max = ''
 	avg = ''
-	packetLoss = ''
+	packetLoss = 0
 	lastping = ''
 
 	PING_INTERVAL: NodeJS.Timeout | null = null
@@ -63,7 +72,7 @@ class GenericPingInstance extends InstanceBase<GenericPingConfig> {
 		this.initVariables()
 
 		this.checkVariables()
-		this.checkFeedbacks()
+		this.checkAllFeedbacks()
 
 		this.updateStatus(InstanceStatus.Ok)
 
@@ -84,5 +93,3 @@ class GenericPingInstance extends InstanceBase<GenericPingConfig> {
 		this.stopPing()
 	}
 }
-
-runEntrypoint(GenericPingInstance, UpgradeScripts)

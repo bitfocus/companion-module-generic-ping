@@ -1,8 +1,9 @@
 import type { CompanionActionContext } from '@companion-module/base'
-import type { GenericPingInstance } from './main.js'
-import { InstanceStatus } from '@companion-module/base'
-
+import type { GenericPingInstance } from './main.ts'
+import { createModuleLogger, InstanceStatus } from '@companion-module/base'
 import ping from 'ping'
+
+const logger = createModuleLogger('ping')
 
 export function startPing(self: GenericPingInstance): void {
 	const host = self.config.host
@@ -23,12 +24,10 @@ export function stopPing(self: GenericPingInstance): void {
 }
 
 function sendPing(self: GenericPingInstance, host: string, timeout: number, retryrate: number) {
-	if (self.config.verbose) {
-		self.log('debug', 'Sending Ping to ' + host)
-	}
+	logger.debug('Sending Ping to ' + host)
 
 	if (retryrate == 0) {
-		self.log('info', 'Retry Rate is 0. Module will send one ping, and then stop.')
+		logger.info('Retry Rate is 0. Module will send one ping, and then stop.')
 	}
 
 	ping.promise
@@ -39,7 +38,7 @@ function sendPing(self: GenericPingInstance, host: string, timeout: number, retr
 			self.alive = res.alive
 
 			if (self.config.verbose) {
-				self.log('debug', 'Ping Output: ' + res.output)
+				logger.debug('Ping Output: ' + res.output)
 			}
 
 			self.min = res.min
@@ -52,16 +51,16 @@ function sendPing(self: GenericPingInstance, host: string, timeout: number, retr
 				self.updateStatus(InstanceStatus.Ok)
 			} else if (res.alive == false) {
 				self.updateStatus(InstanceStatus.ConnectionFailure)
-				self.log('error', 'Host is not alive.')
+				logger.error('Host is not alive.')
 			} else {
 				self.updateStatus(InstanceStatus.UnknownError)
 			}
 
 			self.checkVariables()
-			self.checkFeedbacks()
+			self.checkFeedbacks('aliveState')
 		})
 		.catch((error) => {
-			self.log('error', 'Error pinging: ' + error)
+			logger.error('Error pinging: ' + error)
 		})
 		.finally(() => {
 			if (self.STOP_PING || retryrate == 0) {
@@ -74,7 +73,6 @@ function sendPing(self: GenericPingInstance, host: string, timeout: number, retr
 }
 
 export async function sendCustomPing(
-	self: GenericPingInstance,
 	context: CompanionActionContext,
 	host: string,
 	timeout: number,
@@ -83,9 +81,7 @@ export async function sendCustomPing(
 	failText: string,
 ): Promise<void> {
 	try {
-		if (self.config.verbose) {
-			self.log('debug', 'Sending Custom Ping to ' + host)
-		}
+		logger.debug('Sending Custom Ping to ' + host)
 
 		const res = await ping.promise.probe(host, {
 			timeout: timeout,
@@ -94,20 +90,15 @@ export async function sendCustomPing(
 		if (res.alive == true) {
 			context.setCustomVariableValue(customVariable, aliveText)
 		} else if (res.alive == false) {
-			self.log('error', 'Custom Ping Host is not alive: ' + host)
+			logger.error('Custom Ping Host is not alive: ' + host)
 			context.setCustomVariableValue(customVariable, failText)
 		} else {
-			self.log('error', 'Other Error with Custom Ping')
+			logger.error('Other Error with Custom Ping')
 			context.setCustomVariableValue(customVariable, 'Error')
 		}
 
-		if (self.config.verbose) {
-			self.log('debug', 'Custom Ping Output: ' + res.output)
-		}
-
-		self.checkVariables()
-		self.checkFeedbacks()
+		logger.debug('Custom Ping Output: ' + res.output)
 	} catch (error) {
-		self.log('error', 'Error pinging: ' + error)
+		logger.error('Error pinging: ' + error)
 	}
 }

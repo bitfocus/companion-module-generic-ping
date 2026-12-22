@@ -50,13 +50,6 @@ export const ConfigFields: SomeCompanionConfigField[] = [
 		max: 600_000,
 	},
 	{
-		type: 'static-text',
-		id: 'dummy2',
-		width: 12,
-		label: ' ',
-		value: ' ',
-	},
-	{
 		type: 'checkbox',
 		id: 'verbose',
 		label: 'Enable Verbose Logging',
