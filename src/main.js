@@ -1,13 +1,13 @@
 const { InstanceBase, InstanceStatus, runEntrypoint } = require('@companion-module/base')
 
-const UpgradeScripts = require('./src/upgrades')
+const UpgradeScripts = require('./upgrades')
 
-const configFields = require('./src/configFields');
-const api = require('./src/api');
-const actions = require('./src/actions');
-const variables = require('./src/variables');
-const feedbacks = require('./src/feedbacks');
-const presets = require('./src/presets');
+const configFields = require('./configFields');
+const api = require('./api');
+const actions = require('./actions');
+const variables = require('./variables');
+const feedbacks = require('./feedbacks');
+const presets = require('./presets');
 
 class GenericPingInstance extends InstanceBase {
 	constructor(internal) {
