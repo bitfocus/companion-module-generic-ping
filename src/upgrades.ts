@@ -5,8 +5,25 @@ import {
 	type CompanionStaticUpgradeResult,
 	type CompanionStaticUpgradeScript,
 	type CompanionUpgradeContext,
+	type ExpressionOrValue,
 } from '@companion-module/base'
 import type { GenericPingConfig } from './configFields.ts'
+
+/** Combine two inverts, so the result is inverted when exactly one of them is */
+function combineInverts(
+	a: ExpressionOrValue<boolean> | undefined,
+	b: ExpressionOrValue<boolean>,
+): ExpressionOrValue<boolean> {
+	if (!a || (!a.isExpression && !a.value)) return b
+	if (!b.isExpression && !b.value) return a
+
+	if (!a.isExpression && !b.isExpression) return { isExpression: false, value: false } // Both true
+	// One is a fixed true, so negate the other
+	if (!a.isExpression) return { isExpression: true, value: `!(${b.value})` }
+	if (!b.isExpression) return { isExpression: true, value: `!(${a.value})` }
+
+	return { isExpression: true, value: `!!(${a.value}) != !!(${b.value})` }
+}
 
 export const UpgradeScripts: CompanionStaticUpgradeScript<GenericPingConfig>[] = [
 	function UnusedUpgrade(): CompanionStaticUpgradeResult<GenericPingConfig, undefined> {
@@ -31,14 +48,18 @@ export const UpgradeScripts: CompanionStaticUpgradeScript<GenericPingConfig>[] =
 			const rawValue = feedback.options.state
 			delete feedback.options.state
 
+			let stateInvert: ExpressionOrValue<boolean>
 			if (rawValue?.isExpression) {
-				feedback.isInverted = { isExpression: true, value: `!(${rawValue.value})` }
+				stateInvert = { isExpression: true, value: `!(${rawValue.value})` }
 			} else {
 				// Old values were stored as true/false, or the default of 0. A missing value means the default
 				const value = rawValue?.value
 				const wasAlive = value === true || value === 'true' || Number(value) > 0
-				feedback.isInverted = { isExpression: false, value: !wasAlive }
+				stateInvert = { isExpression: false, value: !wasAlive }
 			}
+
+			// The feedback may already have been inverted by the user, which must be combined with the old state
+			feedback.isInverted = combineInverts(feedback.isInverted, stateInvert)
 
 			updatedFeedbacks.push(feedback)
 		}
