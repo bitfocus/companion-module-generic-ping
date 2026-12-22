@@ -1,8 +1,8 @@
 import type { CompanionVariableDefinition, CompanionVariableValues } from '@companion-module/base'
 import type { GenericPingInstance } from './main.js'
 
-export function initVariables(self: GenericPingInstance) {
-	let variables: CompanionVariableDefinition[] = [
+export function initVariables(self: GenericPingInstance): void {
+	const variables: CompanionVariableDefinition[] = [
 		{ name: 'Host', variableId: 'host' },
 		{ name: 'Alive State', variableId: 'alive' },
 		{ name: 'Response Time (Min)', variableId: 'response_time_min' },
@@ -15,9 +15,9 @@ export function initVariables(self: GenericPingInstance) {
 	self.setVariableDefinitions(variables)
 }
 
-export function checkVariables(self: GenericPingInstance) {
+export function checkVariables(self: GenericPingInstance): void {
 	try {
-		let variableObj: CompanionVariableValues = {}
+		const variableObj: CompanionVariableValues = {}
 
 		variableObj['host'] = self.config.host
 		variableObj['alive'] = self.alive ? 'True' : 'False'

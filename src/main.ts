@@ -27,23 +27,23 @@ class GenericPingInstance extends InstanceBase<GenericPingConfig> {
 		super(internal)
 	}
 
-	initActions() {
+	initActions(): void {
 		initActions(this)
 	}
-	initFeedbacks() {
+	initFeedbacks(): void {
 		initFeedbacks(this)
 	}
-	initVariables() {
+	initVariables(): void {
 		initVariables(this)
 	}
-	checkVariables() {
+	checkVariables(): void {
 		checkVariables(this)
 	}
 
-	startPing() {
+	startPing(): void {
 		startPing(this)
 	}
-	stopPing() {
+	stopPing(): void {
 		stopPing(this)
 	}
 
@@ -51,11 +51,11 @@ class GenericPingInstance extends InstanceBase<GenericPingConfig> {
 		return ConfigFields
 	}
 
-	async init(config: GenericPingConfig) {
+	async init(config: GenericPingConfig): Promise<void> {
 		await this.configUpdated(config)
 	}
 
-	async configUpdated(rawConfig: GenericPingConfig) {
+	async configUpdated(rawConfig: GenericPingConfig): Promise<void> {
 		this.config = sanitiseConfig(rawConfig)
 
 		this.initActions()
@@ -79,7 +79,7 @@ class GenericPingInstance extends InstanceBase<GenericPingConfig> {
 		}
 	}
 
-	async destroy() {
+	async destroy(): Promise<void> {
 		//close out any connections
 		this.stopPing()
 	}

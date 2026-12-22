@@ -31,7 +31,7 @@ export function initFeedbacks(self: GenericPingInstance): void {
 			},
 		],
 		callback: function (feedback) {
-			let opt = feedback.options
+			const opt = feedback.options
 
 			if (self.alive == opt.state) {
 				return true

@@ -1,8 +1,8 @@
-import type { CompanionStaticUpgradeScript } from '@companion-module/base'
+import type { CompanionStaticUpgradeResult, CompanionStaticUpgradeScript } from '@companion-module/base'
 import type { GenericPingConfig } from './configFields.js'
 
 export const UpgradeScripts: CompanionStaticUpgradeScript<GenericPingConfig>[] = [
-	function () {
+	function UnusedUpgrade(): CompanionStaticUpgradeResult<GenericPingConfig> {
 		// This is a placeholder than now cannot be used/removed
 		return {
 			updatedConfig: null,

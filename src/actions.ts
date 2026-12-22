@@ -2,8 +2,8 @@ import type { CompanionActionDefinitions } from '@companion-module/base'
 import type { GenericPingInstance } from './main.js'
 import { sendCustomPing } from './api.js'
 
-export function initActions(self: GenericPingInstance) {
-	let actions: CompanionActionDefinitions = {}
+export function initActions(self: GenericPingInstance): void {
+	const actions: CompanionActionDefinitions = {}
 
 	actions.startPing = {
 		name: 'Start Ping Interval',
@@ -66,12 +66,20 @@ export function initActions(self: GenericPingInstance) {
 				useVariables: true,
 			},
 		],
-		callback: async (action) => {
-			let host = await self.parseVariablesInString(action.options.host)
-			let aliveText = await self.parseVariablesInString(action.options.aliveText)
-			let failText = await self.parseVariablesInString(action.options.failText)
+		callback: async (action, ctx) => {
+			const host = await self.parseVariablesInString(String(action.options.host))
+			const aliveText = await self.parseVariablesInString(String(action.options.aliveText))
+			const failText = await self.parseVariablesInString(String(action.options.failText))
 
-			await sendCustomPing(self, host, action.options.timeout, action.options.customVariable, aliveText, failText)
+			await sendCustomPing(
+				self,
+				ctx,
+				host,
+				Number(action.options.timeout),
+				String(action.options.customVariable),
+				aliveText,
+				failText,
+			)
 		},
 	}
 

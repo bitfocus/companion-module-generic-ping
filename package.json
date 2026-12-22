@@ -19,23 +19,23 @@
 		"url": "git+https://github.com/bitfocus/companion-module-generic-ping.git"
 	},
 	"engines": {
-		"node": "^22.20",
+		"node": "^26",
 		"yarn": "^4"
 	},
 	"dependencies": {
-		"@companion-module/base": "1.11.3",
+		"@companion-module/base": "1.15.1",
 		"ping": "^0.4.4"
 	},
 	"devDependencies": {
 		"@companion-module/tools": "~2.9.1",
-		"@types/node": "^22.20.8",
+		"@types/node": "^26.6.12",
 		"@types/ping": "^0.4.4",
 		"eslint": "^9.39.5",
 		"husky": "^9.1.7",
 		"lint-staged": "^17.7.0",
 		"prettier": "^3.10.3",
 		"rimraf": "^6.1.5",
-		"typescript": "~5.9.3",
+		"typescript": "~6.0.3",
 		"typescript-eslint": "^8.76.0"
 	},
 	"prettier": "@companion-module/tools/.prettierrc.json",
