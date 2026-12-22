@@ -3,8 +3,10 @@
 	"include": ["src/**/*.ts"],
 	"exclude": ["node_modules/**", "src/**/*spec.ts", "src/**/__tests__/*", "src/**/__mocks__/*"],
 	"compilerOptions": {
-		"outDir": "./dist",
+		"noEmit": true,
 		"rootDir": "./src",
-		"verbatimModuleSyntax": true
+		"verbatimModuleSyntax": true,
+		"erasableSyntaxOnly": true,
+		"allowImportingTsExtensions": true
 	}
 }
