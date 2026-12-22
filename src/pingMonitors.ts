@@ -33,9 +33,11 @@ function parsePingNumber(value: unknown): number | null {
  * Repeatedly pings a single host, until stopped.
  * There is only ever one ping in flight, and nothing runs after stop() is called.
  */
-class PingMonitor {
+export type PingResultCallback = (stats: PingStats, aliveChanged: boolean, output: string | undefined) => void
+
+export class PingMonitor {
 	readonly #options: PingMonitorOptions
-	readonly #onResult: (aliveChanged: boolean) => void
+	readonly #onResult: PingResultCallback
 
 	#stopped = false
 	#timer: NodeJS.Timeout | undefined
@@ -43,7 +45,7 @@ class PingMonitor {
 	/** undefined until the first ping completes */
 	stats: PingStats | undefined = undefined
 
-	constructor(options: PingMonitorOptions, onResult: (aliveChanged: boolean) => void) {
+	constructor(options: PingMonitorOptions, onResult: PingResultCallback) {
 		this.#options = options
 		this.#onResult = onResult
 
@@ -61,8 +63,10 @@ class PingMonitor {
 		if (this.#stopped) return
 
 		let stats: PingStats
+		let output: string | undefined
 		try {
 			const res = await ping.promise.probe(this.#options.host, { timeout: this.#options.timeout })
+			output = res.output
 			stats = {
 				alive: res.alive,
 				min: parsePingNumber(res.min),
@@ -87,7 +91,7 @@ class PingMonitor {
 
 		const aliveChanged = stats.alive !== this.stats?.alive
 		this.stats = stats
-		this.#onResult(aliveChanged)
+		this.#onResult(stats, aliveChanged, output)
 
 		this.#timer = setTimeout(() => void this.#tick(), this.#options.interval)
 	}
@@ -128,7 +132,7 @@ export class PingMonitorManager {
 			if (!entry) {
 				const subscribers: MonitorEntry['subscribers'] = new Map()
 				entry = {
-					monitor: new PingMonitor(options, (aliveChanged) => {
+					monitor: new PingMonitor(options, (_stats, aliveChanged) => {
 						const feedbackIds: string[] = []
 						for (const [id, sub] of subscribers) {
 							if (aliveChanged || sub.wantsAllResults) feedbackIds.push(id)

@@ -10,8 +10,9 @@ export type GenericPingConfig = {
 export function sanitiseConfig(rawConfig: Partial<GenericPingConfig>): GenericPingConfig {
 	return {
 		host: typeof rawConfig.host === 'string' ? rawConfig.host : '',
-		timeout: typeof rawConfig.timeout === 'number' && rawConfig.timeout >= 0 ? rawConfig.timeout : 10,
-		retryrate: typeof rawConfig.retryrate === 'number' && rawConfig.retryrate >= 0 ? rawConfig.retryrate : 60000,
+		timeout: typeof rawConfig.timeout === 'number' && rawConfig.timeout >= 1 ? rawConfig.timeout : 10,
+		// Note: 0 used to mean 'ping once', which is no longer supported. Anything too fast falls back to the default
+		retryrate: typeof rawConfig.retryrate === 'number' && rawConfig.retryrate >= 100 ? rawConfig.retryrate : 60000,
 		verbose: !!rawConfig.verbose,
 	}
 }

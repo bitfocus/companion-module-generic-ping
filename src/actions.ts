@@ -54,7 +54,6 @@ export function initActions(self: GenericPingInstance): void {
 			name: 'Start Ping Interval',
 			options: [],
 			callback: () => {
-				self.STOP_PING = false
 				self.startPing()
 			},
 		},

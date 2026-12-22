@@ -3,12 +3,12 @@ import type { GenericPingInstance } from './main.ts'
 
 export type VariablesSchema = {
 	host: string
-	alive: string // TODO - check
-	response_time_min: string // TODO - check
-	response_time_max: string // TODO - check
-	response_time_avg: string // TODO - check
-	packet_loss: number
-	last_ping: string // TODO - check
+	alive: 'True' | 'False'
+	response_time_min: number | undefined
+	response_time_max: number | undefined
+	response_time_avg: number | undefined
+	packet_loss: number | undefined
+	last_ping: string | undefined
 }
 
 export function initVariables(self: GenericPingInstance): void {
@@ -26,15 +26,15 @@ export function initVariables(self: GenericPingInstance): void {
 }
 
 export function checkVariables(self: GenericPingInstance): void {
-	const variableObj: Partial<VariablesSchema> = {}
+	const stats = self.configStats
 
-	variableObj['host'] = self.config.host
-	variableObj['alive'] = self.alive ? 'True' : 'False'
-	variableObj['response_time_min'] = self.min
-	variableObj['response_time_max'] = self.max
-	variableObj['response_time_avg'] = self.avg
-	variableObj['packet_loss'] = self.packetLoss
-	variableObj['last_ping'] = self.lastping
-
-	self.setVariableValues(variableObj)
+	self.setVariableValues({
+		host: self.config.host,
+		alive: stats?.alive ? 'True' : 'False',
+		response_time_min: stats?.min ?? undefined,
+		response_time_max: stats?.max ?? undefined,
+		response_time_avg: stats?.avg ?? undefined,
+		packet_loss: stats?.packetLoss ?? undefined,
+		last_ping: stats?.lastPing,
+	})
 }

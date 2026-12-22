@@ -99,7 +99,7 @@ export function initFeedbacks(self: GenericPingInstance): void {
 				bgcolor: backgroundColorRed,
 			},
 			options: [],
-			callback: () => self.alive,
+			callback: () => self.configStats?.alive ?? false,
 		},
 
 		pingHost: {
